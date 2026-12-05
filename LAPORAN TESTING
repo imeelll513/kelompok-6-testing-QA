@@ -279,6 +279,156 @@ Jenis pengujian performa lain:
 - Volume test: tidak berlaku (tidak ada basis data).
 
 ==========================================================================================
+PERTEMUAN 14 - PENGUJIAN KEAMANAN (SECURITY TESTING)
+==========================================================================================
+
+1. Tujuan
+Memeriksa apakah website SKY HOUSE aman dari kelemahan umum pada sisi klien dan
+konfigurasi penyajian (hosting), serta menentukan batas pengujian yang belum bisa
+dilakukan karena backend PHP/SQL tidak tersedia.
+
+2. Dasar pengujian dan keterlacakan (ISO/IEC 25002 klausul 7.1)
+- ISO/IEC 25010 karakteristik Security (prioritas: Sedang), dengan sub-karakteristik:
+  confidentiality, integrity, authenticity, resistance.
+  Sub-karakteristik non-repudiation dan accountability tidak diuji karena tidak ada
+  akun/transaksi pada versi yang diterima. Penyesuaian ini didokumentasikan sesuai
+  klausul 7.1.
+- OWASP Top 10:2021 sebagai acuan kategori risiko.
+- OWASP ASVS (bagian konfigurasi dan komunikasi) sebagai acuan daftar periksa.
+
+Peta keterlacakan:
+| Sub-karakteristik | Kategori OWASP                           | Ukuran                                    | Test case        |
+|-------------------|------------------------------------------|-------------------------------------------|------------------|
+| Resistance        | A05 Security Misconfiguration            | header keamanan HTTP ada                  | TC-S05           |
+| Confidentiality   | A02 Cryptographic Failures               | seluruh akses lewat HTTPS, HSTS aktif     | TC-S03, TC-S06   |
+| Integrity         | A06 Vulnerable and Outdated Components   | versi pustaka tanpa kerentanan diketahui  | TC-S07           |
+| Integrity         | A08 Software and Data Integrity Failures | SRI + crossorigin pada aset CDN           | TC-S02, TC-S08   |
+| Resistance        | A03 Injection (XSS)                      | tidak ada form, handler inline, sink DOM  | TC-S04, TC-S12   |
+| Confidentiality   | A01 Broken Access Control / A05          | tidak ada berkas sensitif terbuka         | TC-S09, TC-S10   |
+| Authenticity      | (tabnabbing)                             | link tab baru memakai noopener            | TC-S01, TC-S11   |
+| Confidentiality   | Privasi                                  | paparan data kontak sesuai tujuan         | TC-S13           |
+
+3. Ruang lingkup
+Diuji   : index.html, css/home.css, JavaScript burger menu, aset CDN, link WhatsApp
+          dan media sosial, serta konfigurasi penyajian setelah hosting.
+Tidak   : fitur login, CRUD admin, booking per tanggal, dan upload bukti bayar QRIS
+          (file PHP/SQL tidak ada). Fitur ini berisiko keamanan paling tinggi dan wajib
+          diuji sebelum dipakai (lihat bagian 7).
+
+4. Teknik dan alat
+- Code review / static analysis : pembacaan source dan pencarian pola (grep).
+- Pengujian otomatis            : pytest + Playwright (melanjutkan suite Pertemuan 10).
+- Pemeriksaan header/HTTPS      : curl -I dan Playwright (response.headers).
+- Pemindaian komponen           : retire.js atau npm audit / Snyk untuk Bootstrap.
+- Pemindaian dinamis (DAST)     : OWASP ZAP baseline scan (setelah website online).
+
+5. Daftar test case
+Status: Terverifikasi = sudah dijalankan pada Pertemuan 7.
+        Belum dijalankan = perlu dieksekusi, kolom hasil diisi setelah eksekusi.
+| ID     | Skenario                                                    | Status              | Hasil v1.1 |
+|--------|-------------------------------------------------------------|---------------------|------------|
+| TC-S01 | Link tab baru (target=_blank) memakai rel noopener          | Terverifikasi (P7)  | PASS       |
+| TC-S02 | Aset CDN Bootstrap memakai atribut integrity (SRI)          | Terverifikasi (P7)  | PASS       |
+| TC-S03 | Tidak ada URL http:// tidak aman di source                  | Terverifikasi (P7)  | PASS       |
+| TC-S04 | Tidak ada <form> dan handler inline (onclick, dll.)         | Terverifikasi (P7)  | PASS       |
+| TC-S05 | Header keamanan: CSP, X-Content-Type-Options, Referrer-     | Belum dijalankan    | .......... |
+|        | Policy, X-Frame-Options atau frame-ancestors                |                     |            |
+| TC-S06 | HTTP dialihkan ke HTTPS dan header HSTS ada                 | Belum dijalankan    | .......... |
+| TC-S07 | Versi Bootstrap 5.0.2 tidak punya kerentanan diketahui      | Belum dijalankan    | .......... |
+| TC-S08 | Tag CDN memakai crossorigin="anonymous" bersama integrity   | Belum dijalankan    | .......... |
+| TC-S09 | Tidak ada kredensial, API key, atau komentar sensitif       | Belum dijalankan    | .......... |
+| TC-S10 | /.git, /.env, backup, dan directory listing tidak terbuka   | Belum dijalankan    | .......... |
+| TC-S11 | Link media sosial memakai rel="noopener noreferrer"         | Belum dijalankan    | .......... |
+| TC-S12 | Tidak ada sink DOM berbahaya (innerHTML, eval, document.    | Belum dijalankan    | .......... |
+|        | write) dan parameter URL tidak dirender ke halaman          |                     |            |
+| TC-S13 | Nomor telepon/WA yang tampil hanya yang memang dipublikasi  | Belum dijalankan    | .......... |
+| TC-S14 | Pemindaian OWASP ZAP baseline: 0 temuan High/Medium         | Belum dijalankan    | .......... |
+
+6. Catatan pelaksanaan dan keterbatasan
+1. Server uji lokal (http.server Python) tidak mengirim header keamanan dan tidak
+   memakai HTTPS. Karena itu TC-S05, TC-S06, TC-S10, dan TC-S14 hanya bermakna jika
+   dijalankan pada URL hosting. Hasil pada 127.0.0.1 tidak boleh dilaporkan sebagai hasil
+   keamanan produksi.
+2. Pada lingkungan uji, Bootstrap CDN diganti salinan lokal 5.3.2 dan atribut integrity
+   dilepas saat halaman dikirim (Pertemuan 2). TC-S02 diperiksa pada file index.html
+   asli, bukan pada halaman yang dimuat browser uji. Kerentanan pustaka (TC-S07) harus
+   dicek terhadap versi yang dipakai produksi (5.0.2), bukan 5.3.2.
+3. Bootstrap 5.0.2 adalah versi lama. Walaupun fungsi tidak terganggu, disarankan
+   memperbarui ke versi 5.3.x terbaru dengan nilai SRI yang baru, lalu menjalankan ulang
+   regression test.
+4. Website ini statis tanpa input pengguna, sehingga permukaan serangan XSS dan injeksi
+   di sisi klien kecil. Risiko utama ada pada konfigurasi hosting, rantai pasok (CDN),
+   dan backend yang belum diuji.
+
+Contoh skrip otomatis (melanjutkan suite pytest + Playwright):
+
+  # test_security.py
+  import re, pathlib
+
+  HTML = pathlib.Path("index.html").read_text(encoding="utf-8")
+
+  def test_tc_s08_sri_crossorigin():
+      tags = re.findall(r'<(?:script|link)[^>]+integrity=[^>]+>', HTML)
+      assert tags, "tidak ada aset ber-SRI"
+      for t in tags:
+          assert 'crossorigin' in t, f"crossorigin hilang: {t}"
+
+  def test_tc_s09_no_secrets():
+      pola = r'(api[_-]?key|secret|password|token)\s*[:=]'
+      assert not re.search(pola, HTML, re.I)
+
+  def test_tc_s11_external_links_rel():
+      for a in re.findall(r'<a [^>]*target="_blank"[^>]*>', HTML):
+          assert 'noopener' in a, a
+
+  def test_tc_s12_no_dangerous_sinks():
+      assert not re.search(r'innerHTML|outerHTML|eval\(|document\.write', HTML)
+
+  # TC-S05/S06: dijalankan terhadap URL hosting
+  def test_tc_s05_headers(page, base_url):
+      h = page.goto(base_url).headers
+      for k in ["content-security-policy", "x-content-type-options", "referrer-policy"]:
+          assert k in h, f"header {k} tidak ada"
+
+Perintah pemeriksaan manual setelah hosting:
+  curl -I https://DOMAIN-ANDA/          (cek header + HSTS)
+  curl -I http://DOMAIN-ANDA/           (harus 301 ke https)
+  curl -o /dev/null -s -w "%{http_code}\n" https://DOMAIN-ANDA/.git/config   (harus 403/404)
+  npx retire --path .                   (cek pustaka rentan)
+  docker run -t zaproxy/zap-stable zap-baseline.py -t https://DOMAIN-ANDA/
+
+7. Rekomendasi untuk fitur backend (belum diuji karena source tidak tersedia)
+Jika modul PHP/SQL dari README digunakan, uji minimal hal berikut sebelum rilis:
+| Fitur           | Risiko                            | Uji yang diperlukan                               |
+|-----------------|-----------------------------------|---------------------------------------------------|
+| Login           | Brute force, kredensial lemah     | pembatasan percobaan, hash password (bcrypt/      |
+|                 | (A07)                             | Argon2), manajemen sesi                           |
+| CRUD admin      | Broken access control (A01),      | akses halaman admin tanpa login, IDOR, prepared   |
+|                 | SQL injection (A03)               | statement, token CSRF                             |
+| Upload bukti    | Upload file berbahaya (A04/A05)   | validasi tipe dan ukuran, rename file, simpan di  |
+| bayar QRIS      |                                   | luar web root, tidak boleh dieksekusi             |
+| Booking tanggal | Validasi input, XSS tersimpan     | boundary value, output encoding, validasi server  |
+Pada saat itu, Equivalence Partitioning dan Boundary Value Analysis (Pertemuan 4) dapat
+dipakai untuk input form, dan API testing (Pertemuan 12) dapat dipakai dengan Postman.
+
+8. Rekomendasi konfigurasi hosting
+1. Aktifkan HTTPS (sertifikat TLS), pengalihan HTTP ke HTTPS, dan HSTS.
+2. Tambahkan header: Content-Security-Policy (izinkan hanya cdn.jsdelivr.net dan
+   sumber lokal), X-Content-Type-Options: nosniff, Referrer-Policy, dan frame-ancestors.
+3. Nonaktifkan directory listing; pastikan .git, .env, dan berkas cadangan tidak
+   ikut terunggah.
+4. Perbarui Bootstrap dan pertahankan SRI pada setiap aset CDN.
+5. Nomor WhatsApp yang dipublikasikan rentan terhadap spam; pertimbangkan nomor
+   khusus bisnis.
+
+9. Kesimpulan sementara Pertemuan 14
+- Pada aspek yang sudah terverifikasi (TC-S01 sampai TC-S04), website lulus: link aman
+  terhadap tabnabbing, aset CDN ber-SRI, tidak ada URL http://, dan tidak ada form
+  maupun handler inline.
+- 10 test case keamanan tambahan (TC-S05 sampai TC-S14) perlu dijalankan, sebagian besar
+  setelah website di-hosting.
+- Risiko keamanan terbesar ada pada backend (login, admin, upload) yang belum diuji.
+==========================================================================================
 D. KESIMPULAN
 ==========================================================================================
 1. Semua fungsi utama website SKY HOUSE (navigasi, carousel, galeri, booking WhatsApp)
