@@ -1,0 +1,22 @@
+Progres : Pelaksanaan UAT dan Pengujian Lintas Browser Website SKY HOUSE
+Pada minggu ketujuh, kelompok melanjutkan tahapan pengujian website SKY HOUSE dengan berfokus pada pelaksanaan User Acceptance Testing (UAT) dan pengujian kompatibilitas website. Kegiatan ini dilakukan untuk memastikan bahwa seluruh fitur website telah berjalan sesuai dengan kebutuhan dan dapat digunakan dengan baik oleh calon pengguna.
+
+Kegiatan yang dilakukan:
+
+Melaksanakan User Acceptance Testing (UAT) bersama calon pengguna untuk mengetahui kesesuaian fungsi website dengan kebutuhan pengguna.
+
+Mengumpulkan feedback dan masukan dari pengguna terkait tampilan, navigasi, serta fungsi-fungsi yang tersedia pada website.
+
+Melakukan pengujian lintas browser menggunakan Mozilla Firefox dan Safari untuk memastikan kompatibilitas website.
+
+Mengidentifikasi perbedaan tampilan maupun fungsi website pada masing-masing browser.
+
+Melakukan pengecekan ulang terhadap fitur-fitur yang sebelumnya telah melewati pengujian regresi.
+
+Melakukan diskusi bersama tester QA untuk mengevaluasi hasil UAT dan pengujian lintas browser.
+
+Memperbarui dokumentasi hasil pengujian berdasarkan temuan dan masukan yang diperoleh.
+
+Kendala: Pelaksanaan pengujian masih terkendala oleh website yang belum sepenuhnya tersedia secara online karena proses hosting belum selesai. Selain itu, diperlukan penyesuaian terhadap beberapa tampilan website agar tetap konsisten ketika diakses melalui browser yang berbeda.
+
+Rencana Selanjutnya: Melakukan perbaikan berdasarkan hasil UAT dan temuan pengujian lintas browser, melanjutkan proses hosting website SKY HOUSE, serta mempersiapkan pengujian performa menggunakan Apache JMeter untuk mengetahui kemampuan website dalam menangani beban akses pengguna.
