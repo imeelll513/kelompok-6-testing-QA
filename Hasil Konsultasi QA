@@ -1,0 +1,158 @@
+# Hasil Konsultasi QA — Bagian 2: Laporan Bug
+
+**Anggota:** Muhamad Reza Nur Ihsan
+**Sumber:** review praktisi QA atas dokumen *Alur & Metode Pengujian QA (Web SKY HOUSE)*, 11 Desember 2026
+**Web target:** https://apartemen.free.nf
+
+## Ringkasan
+
+Reviewer menilai bukti per run (screenshot, log, junit.xml, report HTML) sudah setara praktik kantor. Yang perlu dilengkapi adalah format laporan bug: ID, langkah reproduksi, expected/actual result, environment, status, serta pemisahan severity dan priority.
+
+## Masukan reviewer (pertanyaan 4 dan 5a)
+
+| No | Masukan |
+| --- | --- |
+| 4a | Pisahkan **severity** (dampak teknis) dan **priority** (urutan perbaikan). Contoh: Bug 2 (alt teks) severity Minor, tetapi priority bisa naik jika klien mensyaratkan aksesibilitas. |
+| 4b | Beri tiap bug ID (misalnya SKY-001), langkah reproduksi, expected result, actual result, environment (browser, versi, resolusi, jaringan), dan status (Open, Fixed, Verified). |
+| 4c | Cek ulang angka Bug 5. Reviewer mengunduh `hotel3.jpg` dari web live dan ukurannya 407.539 byte (sekitar 408 KB atau 398 KiB), sedangkan laporan menulis 351 KB. |
+| 4d | Untuk Bug 1, sertakan LCP selain event load, karena LCP lebih dekat dengan yang dirasakan pengunjung. |
+| 5a | Simpan bug di tracker (GitHub Issues sudah cukup) dan hubungkan tiap test case ke requirement lewat traceability matrix. |
+
+## Hasil cek ulang Bug 5 (11 Desember 2026)
+
+| File yang diperiksa | Ukuran | Keterangan |
+| --- | --- | --- |
+| `hotel3.jpg` dari zip source code yang diuji | 359.591 byte (351 KiB) | Sumber angka "351 KB" di laporan |
+| `hotel3.jpg` di web live | 407.539 byte (398 KiB) | Sama dengan temuan reviewer; Last-Modified 29 November 2026 |
+
+Kesimpulan: kedua angka benar untuk file masing-masing. File di hosting berbeda dengan source code yang kami terima. Bug 5 tetap berlaku karena keduanya di atas batas 300 KB. Laporan perlu menyebut file mana yang diukur dan memakai satuan yang konsisten (KiB = 1.024 byte, KB = 1.000 byte).
+
+## Daftar bug dalam format yang disarankan
+
+Status ditulis untuk web live, yang masih versi asli. Kolom priority diisi kelompok.
+
+| ID | Judul | Severity | Priority | Status di web live | Test case |
+| --- | --- | --- | --- | --- | --- |
+| SKY-001 | Waktu muat 8.125 ms di Slow 4G (target ≤ 5.000 ms) | Major | | Open (fix lulus di salinan uji) | TC-P01 |
+| SKY-002 | 5 gambar tanpa alt (4 carousel + ornamen SVG) | Minor | | Open (fix lulus di salinan uji) | TC-IC01 |
+| SKY-003 | Tag `</div>` berlebih di baris 463 | Minor | | Open (fix lulus di salinan uji) | TC-R01 |
+| SKY-004 | Gambar galeri berformat AVIF (`2.avif`) | Minor | | Open (fix lulus di salinan uji) | TC-C01 |
+| SKY-005 | `hotel3.jpg` di atas 300 KB (zip 351 KiB, live 398 KiB) | Minor | | Open (fix lulus di salinan uji) | TC-P02 |
+| SKY-006 | Typo menu "Facilites" | Trivial | | Open (fix lulus di salinan uji) | TC-IC02 |
+| SKY-007 | Folder "room sky house" mengandung spasi | Trivial | | Open (fix lulus di salinan uji) | TC-FX01 |
+| SKY-008 | Aturan CSS `#secondsection` ditulis dua kali | Trivial | | Open (fix lulus di salinan uji) | TC-M01 |
+
+Contoh satu laporan bug lengkap:
+
+- **ID:** SKY-006
+- **Judul:** Typo label menu "Facilites"
+- **Langkah reproduksi:** 1) Buka https://apartemen.free.nf di Chrome. 2) Lihat menu navigasi di bagian atas.
+- **Expected result:** Menu tertulis "Facilities".
+- **Actual result:** Menu tertulis "Facilites".
+- **Environment:** Google Chrome, desktop 1280 px dan mobile 375 px, web live 11 Desember 2026
+- **Severity / Priority:** Trivial / (diisi kelompok)
+- **Status:** Open
+
+## Tindak lanjut
+
+- [ ] Pindahkan SKY-001 sampai SKY-008 ke GitHub Issues dengan format di atas.
+- [ ] Tentukan priority tiap bug.
+- [ ] Perbaiki angka Bug 5 di laporan: sebutkan file yang diukur dan satuannya.
+- [ ] Tambahkan LCP ke laporan Bug 1 setelah pengukuran Lighthouse (bagian 3).
+- [ ] Ubah status menjadi Fixed atau Verified hanya setelah perbaikan dicek di web live.
+
+
+
+# Hasil Konsultasi QA — Bagian 3: Teknik Pengujian dan Performa
+
+**Anggota:** mohfaisalramadhan26-creator
+**Sumber:** review praktisi QA atas dokumen *Alur & Metode Pengujian QA (Web SKY HOUSE)*, 11 Desember 2026
+**Web target:** https://apartemen.free.nf
+
+## Ringkasan
+
+Reviewer menilai pemilihan teknik sudah cocok untuk web statis (jawaban: **sebagian**). BVA dari breakpoint CSS dan skenario CDN gagal disebut sebagai hal yang jarang dipikirkan penguji pemula. Yang perlu dilengkapi: V(G) total white box, metrik Core Web Vitals, istilah smoke test beban, uji lintas browser, dan exploratory testing.
+
+## Masukan reviewer (pertanyaan 2 dan 5d)
+
+| No | Masukan |
+| --- | --- |
+| 2a | White box: selain V(G) = 2 per percabangan, tulis V(G) total untuk script burger menu dan daftar jalur independennya, supaya angka 4/4 jalur bisa ditelusuri pembaca. |
+| 2b | Performance: angka Slow 4G berasal dari simulasi lab. Lengkapi dengan Lighthouse (LCP, CLS, TBT) karena metrik Core Web Vitals itulah yang biasa dipakai di industri. Uji 5 user × 4 request sebaiknya disebut **smoke test beban**, belum load test. |
+| 2d | Cross-browser belum ada. Jalankan suite Playwright yang sama di Firefox dan WebKit (pengganti Safari), apalagi galeri memakai gambar AVIF. |
+| 5d | Sisihkan 30 sampai 60 menit untuk exploratory testing tiap rilis. Sebagian besar temuan tambahan reviewer (R-01 sampai R-07) didapat lewat eksplorasi semacam itu. |
+
+## Bahan untuk poin 2a: V(G) total script burger menu
+
+Script di `index.html` baris 531–545 berisi 4 fungsi. V(G) total program = jumlah V(G) tiap fungsi.
+
+| Fungsi | Percabangan | V(G) | Jalur independen | Diuji oleh |
+| --- | --- | --- | --- | --- |
+| `setOpen(open)` | tidak ada | 1 | dipanggil dengan true / false | TC-UI02, TC-UI03 |
+| handler klik burger | tidak ada | 1 | toggle buka/tutup | TC-UI02, TC-UI03 |
+| handler klik menu (D1) | `if (e.target.tagName === 'A')` | 2 | WB-01 (link), WB-02 (bukan link) | TC-UI04, uji cabang tambahan |
+| handler klik dokumen (D2) | `if (!menu.contains(e.target))` | 2 | WB-03 (di luar), WB-04 (di dalam) | TC-UI05, TC-UI04 |
+| **Total** | 2 | **6** | 6 jalur | 6/6 lulus |
+
+Angka "4/4 jalur" di laporan adalah jalur pada dua fungsi yang bercabang (D1 dan D2). Jika semua fungsi dihitung, totalnya 6 jalur dan keenamnya sudah teruji.
+
+## Data performa yang sudah ada
+
+| Pengukuran | Hasil |
+| --- | --- |
+| Simulasi Slow 4G (RTT 150 ms, 1,6 Mbps), mobile 375 px | Load 8.125 ms di versi asli; 3.907 ms setelah optimasi (salinan uji) |
+| Web live, 11 Des 2026, koneksi penguji | TTFB 204 ms, load 2.146 ms, 16 request, 1,63 MB |
+| Web live, catatan reviewer | TTFB 204 ms, load 856 ms dari koneksi reviewer |
+| Smoke test beban: 10 request berurutan (1 user) | rata-rata 194 ms, P95 202 ms, error 0% |
+| Smoke test beban: 20 request bersamaan (5 user × 4) | rata-rata 196 ms, P95 206 ms, error 0% |
+
+## Tindak lanjut
+
+- [ ] Tambahkan tabel V(G) total di atas ke LAPORAN TESTING Pertemuan 3.
+- [ ] Jalankan Lighthouse (Chrome DevTools → tab Lighthouse → mode Mobile) di web live, lalu catat LCP, CLS, dan TBT.
+- [ ] Ganti istilah "uji beban" untuk 5 user × 4 request menjadi "smoke test beban".
+- [ ] Jalankan suite Playwright di Firefox dan WebKit, lalu catat perbedaannya (terutama gambar `2.avif`).
+- [ ] Jadwalkan 30–60 menit exploratory testing setelah perbaikan diunggah.
+
+
+# Hasil Konsultasi QA — Bagian 4: Keamanan dan Audit Web Live
+
+**Anggota:** apriardiansyah110-glitch
+**Sumber:** review praktisi QA atas dokumen *Alur & Metode Pengujian QA (Web SKY HOUSE)*, 11 Desember 2026
+**Web target:** https://apartemen.free.nf
+
+## Ringkasan
+
+Reviewer menilai security testing pasif sudah sesuai batas etis, dan hasil ceknya sama dengan temuan kami: header keamanan belum dipasang. Reviewer juga mengaudit web live sendiri dan menemukan 7 temuan tambahan (R-01 sampai R-07). R-01 dan R-03 termasuk yang wajib ditutup sebelum rilis.
+
+## Masukan reviewer tentang keamanan (pertanyaan 2c dan 5c)
+
+| No | Masukan |
+| --- | --- |
+| 2c | Security pasif sudah sesuai batas etis. Respons web live hanya membawa header `server`, `cache-control`, `etag`, dan `expires`, tanpa HSTS, CSP, X-Frame-Options, maupun X-Content-Type-Options. |
+| 5c | Perhatikan cache saat retest. HTML dikirim dengan `Cache-Control: max-age=2592000` (30 hari), jadi browser yang pernah membuka web bisa tetap menampilkan versi lama setelah perbaikan diunggah. Retest di jendela incognito, dan pertimbangkan cache yang lebih pendek untuk HTML. |
+
+## Audit web live oleh reviewer
+
+Dijalankan 11 Desember 2026 sekitar pukul 22.05 WIB terhadap https://apartemen.free.nf/?i=1 memakai Chromium, pada lebar 1024 px dan 375 px (emulasi HP). Pengujian bersifat pasif, tanpa beban maupun serangan ke server.
+
+**Temuan kelompok yang terkonfirmasi di web live:** halaman terbuka dengan TTFB 204 ms dan load 856 ms dari koneksi reviewer. Keempat gambar carousel (`hotel1.jpg`, `hotel2.jpg`, `hotel3.jpg`, `hotel41.jpg`) dan ornamen `homeanimatebg.svg` tidak punya alt. Typo "Facilites", folder "room sky house" yang berspasi, galeri `2.avif`, dan ketiadaan header keamanan juga masih ada. Kesebelas foto galeri termuat dan punya alt, dan tidak ada scroll horizontal di lebar 375 px.
+
+**Temuan tambahan reviewer:**
+
+| ID | Severity | Temuan | Saran |
+| --- | --- | --- | --- |
+| R-01 | Minor (risiko rilis) | HTML dikirim dengan `Cache-Control: max-age=2592000` dan Expires 30 hari ke depan | Perbaikan bisa tidak terlihat oleh pengunjung lama sampai cache kedaluwarsa; pakai cache lebih pendek untuk HTML |
+| R-02 | Minor (UI mobile) | Di lebar 375 px, tombol WhatsApp melayang di kiri bawah menutupi sebagian paragraf pembuka "Our room" | Beri ruang di bawah konten atau geser tombol ke kanan |
+| R-03 | Minor (SEO dan aksesibilitas) | Tidak ada meta description dan favicon; `lang="en"` padahal konten berbahasa Indonesia | Ganti ke `lang="id"`, tambahkan meta description dan favicon |
+| R-04 | Minor (usability) | Akun Instagram (skyhousebsdplus.id) dan YouTube (Sky House BSD) hanya teks, belum tautan | Jadikan tautan |
+| R-05 | Trivial | Ada empat elemen H1 dalam satu halaman | Cukup satu H1, judul bagian lain menjadi H2 |
+| R-06 | Trivial | Logo navbar PNG selebar 2048 px (66 KB) padahal tampil jauh lebih kecil; hak cipta footer masih "2025" | Perkecil logo, perbarui tahun |
+| R-07 | Saran konten | Bagian Facilities hanya berisi empat judul tanpa jam buka atau lokasi | Tambahkan keterangan singkat |
+
+## Tindak lanjut
+
+- [ ] Tambahkan R-01 sampai R-07 ke daftar bug kelompok (lihat format SKY-xxx di bagian 2).
+- [ ] Cek apakah hosting mengizinkan header keamanan diatur (misalnya lewat `.htaccess`), lalu catat hasilnya di LAPORAN TESTING Pertemuan 14.
+- [ ] Prioritaskan R-01 dan R-03: keduanya wajib ditutup sebelum rilis menurut reviewer.
+- [ ] Lakukan retest keamanan dan audit di jendela incognito setelah perbaikan diunggah.
